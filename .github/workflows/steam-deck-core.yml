@@ -1,4 +1,4 @@
-name: Steam Deck core
+name: Linux cores
 
 on:
   push:
@@ -22,5 +22,22 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: fuse-libretro-steam-deck
+          path: fuse_libretro.so
+          if-no-files-found: error
+
+  build-recalbox-pi5:
+    runs-on: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Raspberry Pi 5 ARM64 core
+        run: make -f Makefile.libretro platform=rpi4_64 CC=cc -j"$(nproc)"
+      - name: Verify ARM64 libretro core
+        run: |
+          file fuse_libretro.so
+          readelf -h fuse_libretro.so | grep 'AArch64'
+          nm -D fuse_libretro.so | grep ' retro_run$'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fuse-libretro-recalbox-pi5
           path: fuse_libretro.so
           if-no-files-found: error
