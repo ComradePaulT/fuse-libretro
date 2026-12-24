@@ -27,6 +27,8 @@ jobs:
 
   build-recalbox-pi5:
     runs-on: ubuntu-22.04-arm
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - name: Build Raspberry Pi 5 ARM64 core
@@ -41,3 +43,18 @@ jobs:
           name: fuse-libretro-recalbox-pi5
           path: fuse_libretro.so
           if-no-files-found: error
+
+      - name: Publish direct Pi 5 download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp fuse_libretro.so fuse_libretro_recalbox_pi5.so
+          tag=pvm-recalbox-pi5-2026-12-24
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" fuse_libretro_recalbox_pi5.so --clobber
+          else
+            gh release create "$tag" fuse_libretro_recalbox_pi5.so \
+              --title "Fuse PVM core for Recalbox Pi 5" \
+              --notes "ARM64 Fuse libretro core with Datacorder and Multiface-style POKE panel. Built from commit ${GITHUB_SHA}. Recalbox 10.1 compatibility still needs a live Pi 5 test." \
+              --latest=false
+          fi
